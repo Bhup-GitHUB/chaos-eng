@@ -61,7 +61,7 @@ bash scripts/watch.sh                              # the flat line
 kubectl logs -n chaos-demo deploy/chaosmonkey -f    # the monkey at work
 ```
 
-Every 60s you'll see `💥 killing pod ...` in the logs, the watcher's pod count dip **3 → 2 → 3**,
+Every 60s you'll see `killing pod ...` in the logs, the watcher's pod count dip **3 -> 2 -> 3**,
 and the success rate **not move**. That flat line, while infrastructure is dying underneath it, is
 the point. It's proof, not a promise.
 
