@@ -23,6 +23,7 @@ func main() {
 	namespace := flag.String("namespace", "chaos-demo", "namespace to unleash chaos in")
 	interval := flag.Duration("interval", 60*time.Second, "how often to strike")
 	dryRun := flag.Bool("dry-run", true, "log the victim instead of actually killing it")
+	minAlive := flag.Int("min-alive", 1, "never kill if it would leave fewer running pods than this")
 	flag.Parse()
 
 	clientset, err := buildClient()
@@ -30,20 +31,20 @@ func main() {
 		log.Fatalf("could not build kubernetes client: %v", err)
 	}
 
-	log.Printf("chaos monkey online | namespace=%s | interval=%s | dryRun=%v",
-		*namespace, *interval, *dryRun)
+	log.Printf("chaos monkey online | namespace=%s | interval=%s | dryRun=%v | minAlive=%d",
+		*namespace, *interval, *dryRun, *minAlive)
 
 	ticker := time.NewTicker(*interval)
 	defer ticker.Stop()
 
 	for range ticker.C {
-		if err := unleash(clientset, *namespace, *dryRun); err != nil {
+		if err := unleash(clientset, *namespace, *dryRun, *minAlive); err != nil {
 			log.Printf("chaos round failed: %v", err)
 		}
 	}
 }
 
-func unleash(clientset *kubernetes.Clientset, namespace string, dryRun bool) error {
+func unleash(clientset *kubernetes.Clientset, namespace string, dryRun bool, minAlive int) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -63,6 +64,11 @@ func unleash(clientset *kubernetes.Clientset, namespace string, dryRun bool) err
 
 	if len(candidates) == 0 {
 		log.Println("no eligible victims this round, nothing opted in and running")
+		return nil
+	}
+
+	if len(candidates) <= minAlive {
+		log.Printf("holding fire, only %d running and min-alive is %d", len(candidates), minAlive)
 		return nil
 	}
 
