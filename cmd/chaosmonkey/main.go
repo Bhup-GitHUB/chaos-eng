@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log"
 	"math/rand"
 	"path/filepath"
 	"time"
@@ -26,10 +27,10 @@ func main() {
 
 	clientset, err := buildClient()
 	if err != nil {
-		panic(fmt.Sprintf("could not build kubernetes client: %v", err))
+		log.Fatalf("could not build kubernetes client: %v", err)
 	}
 
-	fmt.Printf("chaos monkey online | namespace=%s | interval=%s | dryRun=%v\n",
+	log.Printf("chaos monkey online | namespace=%s | interval=%s | dryRun=%v",
 		*namespace, *interval, *dryRun)
 
 	ticker := time.NewTicker(*interval)
@@ -37,7 +38,7 @@ func main() {
 
 	for range ticker.C {
 		if err := unleash(clientset, *namespace, *dryRun); err != nil {
-			fmt.Printf("chaos round failed: %v\n", err)
+			log.Printf("chaos round failed: %v", err)
 		}
 	}
 }
@@ -61,23 +62,23 @@ func unleash(clientset *kubernetes.Clientset, namespace string, dryRun bool) err
 	}
 
 	if len(candidates) == 0 {
-		fmt.Println("no eligible victims this round, nothing opted in and running")
+		log.Println("no eligible victims this round, nothing opted in and running")
 		return nil
 	}
 
 	victim := candidates[rand.Intn(len(candidates))]
 
 	if dryRun {
-		fmt.Printf("[dry-run] would kill pod %q, safety is on, skipping\n", victim.Name)
+		log.Printf("[dry-run] would kill pod %q, safety is on, skipping", victim.Name)
 		return nil
 	}
 
-	fmt.Printf("killing pod %q\n", victim.Name)
+	log.Printf("killing pod %q", victim.Name)
 	if err := clientset.CoreV1().Pods(namespace).Delete(ctx, victim.Name, metav1.DeleteOptions{}); err != nil {
 		return fmt.Errorf("deleting pod %s: %w", victim.Name, err)
 	}
 
-	fmt.Printf("%q deleted, replicaset should bring it back\n", victim.Name)
+	log.Printf("%q deleted, replicaset should bring it back", victim.Name)
 	return nil
 }
 
