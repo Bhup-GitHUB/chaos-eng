@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaosmonkey
+  namespace: chaos-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chaosmonkey
+  template:
+    metadata:
+      labels:
+        app: chaosmonkey
+    spec:
+      serviceAccountName: chaosmonkey
+      containers:
+        - name: chaosmonkey
+          image: chaos-eng/chaosmonkey:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - --namespace=chaos-demo
+            - --interval=60s
+            - --dry-run=false
