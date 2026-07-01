@@ -77,6 +77,18 @@ args:
 
 It'll log the pod it *would have* killed and touch nothing.
 
+### Flags
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--namespace` | `chaos-demo` | the namespace to run in |
+| `--interval` | `60s` | how often to pick a victim |
+| `--dry-run` | `true` | log the victim instead of deleting it |
+| `--min-alive` | `1` | never kill if it would drop below this many running pods |
+
+`--min-alive` is the second guardrail: even with the label and dry-run off, the monkey holds fire
+if killing one more would take the service under the floor. Blast radius, capped.
+
 ## What it deliberately doesn't do
 
 This is the toy version — one instance at a time. The grown-up tools add an automated abort wired

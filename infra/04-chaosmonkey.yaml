@@ -22,3 +22,4 @@ spec:
             - --namespace=chaos-demo
             - --interval=60s
             - --dry-run=false
+            - --min-alive=1
