@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"log"
 	"math/rand"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -34,12 +36,21 @@ func main() {
 	log.Printf("chaos monkey online | namespace=%s | interval=%s | dryRun=%v | minAlive=%d",
 		*namespace, *interval, *dryRun, *minAlive)
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	ticker := time.NewTicker(*interval)
 	defer ticker.Stop()
 
-	for range ticker.C {
-		if err := unleash(clientset, *namespace, *dryRun, *minAlive); err != nil {
-			log.Printf("chaos round failed: %v", err)
+	for {
+		select {
+		case <-ctx.Done():
+			log.Println("shutting down, no more chaos")
+			return
+		case <-ticker.C:
+			if err := unleash(clientset, *namespace, *dryRun, *minAlive); err != nil {
+				log.Printf("chaos round failed: %v", err)
+			}
 		}
 	}
 }
